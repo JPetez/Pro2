@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lucky Guess</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #0d0b08;
+    --panel:    #161310;
+    --border:   #2e2820;
+    --gold:     #f5c842;
+    --amber:    #e8932a;
+    --cream:    #f0e8d5;
+    --muted:    #7a6e5f;
+    --success:  #5edd8a;
+    --danger:   #f0503a;
+    --glow-g:   rgba(94, 221, 138, 0.45);
+    --glow-r:   rgba(240, 80, 58, 0.45);
+    --glow-y:   rgba(245, 200, 66, 0.45);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Mono', monospace;
+    overflow: hidden;
+  }
+
+  /* ── grid bg ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(245,200,66,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(245,200,66,.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  /* ── scanlines ── */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,.18) 2px,
+      rgba(0,0,0,.18) 4px
+    );
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  /* ── card ── */
+  .card {
+    position: relative;
+    width: 380px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 44px 40px 40px;
+    text-align: center;
+    box-shadow:
+      0 0 0 1px #1e1a14,
+      0 40px 80px rgba(0,0,0,.7),
+      inset 0 1px 0 rgba(245,200,66,.07);
+    transition: box-shadow .4s;
+  }
+
+  .card.win  { box-shadow: 0 0 0 1px var(--success), 0 0 60px var(--glow-g), 0 40px 80px rgba(0,0,0,.6); }
+  .card.fail { box-shadow: 0 0 0 1px var(--danger),  0 0 60px var(--glow-r), 0 40px 80px rgba(0,0,0,.6); }
+
+  /* corner accents */
+  .card::before, .card::after {
+    content: '';
+    position: absolute;
+    width: 18px; height: 18px;
+    border-color: var(--gold);
+    border-style: solid;
+    opacity: .6;
+  }
+  .card::before { top: 12px; left: 12px;  border-width: 2px 0 0 2px; }
+  .card::after  { bottom: 12px; right: 12px; border-width: 0 2px 2px 0; }
+
+  /* ── badge ── */
+  .badge {
+    display: inline-block;
+    background: var(--gold);
+    color: #0d0b08;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: .7rem;
+    letter-spacing: .2em;
+    padding: 3px 12px;
+    border-radius: 2px;
+    margin-bottom: 18px;
+  }
+
+  /* ── title ── */
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3.6rem;
+    letter-spacing: .06em;
+    line-height: 1;
+    margin-bottom: 8px;
+    background: linear-gradient(160deg, var(--cream) 30%, var(--amber));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    font-size: .68rem;
+    color: var(--muted);
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    margin-bottom: 36px;
+  }
+
+  /* ── divider ── */
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 0 0 32px;
+  }
+
+  /* ── input row ── */
+  .input-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 24px;
+  }
+
+  input[type=number] {
+    width: 86px;
+    height: 56px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--cream);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    text-align: center;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+    -moz-appearance: textfield;
+  }
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+  input[type=number]:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(245,200,66,.15), inset 0 0 12px rgba(245,200,66,.04);
+  }
+
+  input[type=number]:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+  }
+
+  /* ── button ── */
+  button {
+    flex: 1;
+    height: 56px;
+    background: var(--gold);
+    border: none;
+    border-radius: 3px;
+    color: #0d0b08;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: .16em;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: filter .15s, transform .12s, box-shadow .2s;
+    box-shadow: 0 4px 0 #a07a10, 0 8px 20px rgba(245,200,66,.2);
+  }
+
+  button::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(160deg, rgba(255,255,255,.18), transparent 60%);
+    pointer-events: none;
+  }
+
+  button:hover:not(:disabled) {
+    filter: brightness(1.1);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 #a07a10, 0 12px 30px rgba(245,200,66,.3);
+  }
+
+  button:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #a07a10, 0 4px 10px rgba(245,200,66,.15);
+  }
+
+  button:disabled { opacity: .35; cursor: not-allowed; }
+
+  /* ── result ── */
+  #result {
+    font-size: .85rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    min-height: 1.4em;
+    margin-bottom: 28px;
+    transition: color .25s;
+  }
+  #result.ok   { color: var(--success); }
+  #result.bad  { color: var(--danger);  }
+  #result.warn { color: var(--gold);    }
+
+  /* ── score strip ── */
+  .score-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+  }
+
+  .score-label {
+    font-size: .62rem;
+    color: var(--muted);
+    letter-spacing: .2em;
+    text-transform: uppercase;
+  }
+
+  .score-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem;
+    color: var(--gold);
+    line-height: 1;
+    transition: color .3s;
+  }
+
+  .score-value.low { color: var(--danger); }
+
+  /* ── pip track ── */
+  .pips {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+  }
+
+  .pip {
+    width: 22px;
+    height: 6px;
+    border-radius: 2px;
+    background: var(--gold);
+    transition: background .3s, transform .2s;
+  }
+
+  .pip.used {
+    background: var(--border);
+    transform: scaleX(.8);
+  }
+
+  .pip.danger { background: var(--danger); }
+
+  /* ── reset link ── */
+  .reset-btn {
+    display: none;
+    margin-top: 18px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: .68rem;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    padding: 8px 20px;
+    cursor: pointer;
+    border-radius: 2px;
+    box-shadow: none;
+    width: 100%;
+    height: auto;
+    transition: border-color .2s, color .2s;
+  }
+
+  .reset-btn::after { display: none; }
+
+  .reset-btn:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+    transform: none;
+    box-shadow: none;
+    filter: none;
+  }
+
+  .reset-btn.visible { display: block; }
+
+  /* ── shake ── */
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%      { transform: translateX(-9px); }
+    40%      { transform: translateX(8px); }
+    60%      { transform: translateX(-6px); }
+    80%      { transform: translateX(4px); }
+  }
+
+  .shake { animation: shake .38s ease; }
+
+  /* ── win pulse ── */
+  @keyframes winPulse {
+    0%,100% { opacity: 1; }
+    50%      { opacity: .55; }
+  }
+
+  .win h1 { animation: winPulse .7s ease 2; }
+
+  /* ── particles ── */
+  .particle {
+    position: fixed;
+    width: 7px; height: 7px;
+    border-radius: 1px;
+    pointer-events: none;
+    z-index: 200;
+    animation: particleFly 1s ease forwards;
+  }
+
+  @keyframes particleFly {
+    0%   { opacity: 1; transform: translate(0,0) rotate(0deg) scale(1); }
+    100% { opacity: 0; transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(.3); }
+  }
+</style>
+</head>
+<body>
+
+<div class="card" id="gameCard">
+  <div class="badge">arcade</div>
+  <h1>Lucky<br>Guess</h1>
+  <p class="subtitle">1 – 10 · 10 chances</p>
+  <hr>
+
+  <div class="input-row">
+    <input type="number" id="num" min="1" max="10" placeholder="0" autocomplete="off">
+    <button id="guessBtn" onclick="check()">Guess</button>
+  </div>
+
+  <p id="result">Pick a number between 1 &amp; 10</p>
+
+  <div class="score-strip">
+    <span class="score-label">Score</span>
+    <span class="score-value" id="scoreVal">10</span>
+  </div>
+
+  <div class="pips" id="pips"></div>
+
+  <button class="reset-btn" id="resetBtn" onclick="resetGame()">↺ Play again</button>
+</div>
+
+<script>
+  let rnum, totalscore;
+
+  function initPips() {
+    const pips = document.getElementById('pips');
+    pips.innerHTML = '';
+    for (let i = 0; i < 10; i++) {
+      const p = document.createElement('span');
+      p.className = 'pip';
+      p.id = 'pip' + i;
+      pips.appendChild(p);
+    }
+  }
+
+  function resetGame() {
+    rnum = Math.floor(Math.random() * 10) + 1;
+    totalscore = 10;
+
+    const card = document.getElementById('gameCard');
+    const result = document.getElementById('result');
+    const scoreVal = document.getElementById('scoreVal');
+    const num = document.getElementById('num');
+    const guessBtn = document.getElementById('guessBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    card.className = 'card';
+    result.className = '';
+    result.textContent = 'Pick a number between 1 & 10';
+    scoreVal.textContent = '10';
+    scoreVal.className = 'score-value';
+    num.value = '';
+    num.disabled = false;
+    guessBtn.disabled = false;
+    resetBtn.classList.remove('visible');
+
+    initPips();
+    console.log("Cheat:", rnum);
+  }
+
+  function usePip(index) {
+    const pip = document.getElementById('pip' + index);
+    if (pip) {
+      pip.classList.add('used');
+      if (totalscore <= 3) pip.classList.add('danger');
+    }
+  }
+
+  function spawnParticles(color) {
+    const card = document.getElementById('gameCard');
+    const rect = card.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+
+    for (let i = 0; i < 28; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const angle = Math.random() * 360;
+      const dist = 80 + Math.random() * 200;
+      const tx = Math.cos(angle * Math.PI / 180) * dist;
+      const ty = Math.sin(angle * Math.PI / 180) * dist;
+      p.style.cssText = `
+        left: ${cx}px; top: ${cy}px;
+        background: ${color};
+        --tx: ${tx}px; --ty: ${ty}px;
+        --rot: ${Math.random() * 720 - 360}deg;
+        animation-delay: ${Math.random() * .15}s;
+      `;
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 1200);
+    }
+  }
+
+  function check() {
+    const guessInput = document.getElementById('num');
+    const result = document.getElementById('result');
+    const scoreVal = document.getElementById('scoreVal');
+    const card = document.getElementById('gameCard');
+    const guessBtn = document.getElementById('guessBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    const usernum = parseInt(guessInput.value);
+
+    if (isNaN(usernum) || usernum < 1 || usernum > 10) {
+      result.className = 'warn';
+      result.textContent = 'Enter a number from 1–10';
+      return;
+    }
+
+    if (rnum === usernum) {
+      result.className = 'ok';
+      result.textContent = '🏆 Correct! You nailed it.';
+      card.className = 'card win';
+      guessInput.disabled = true;
+      guessBtn.disabled = true;
+      resetBtn.classList.add('visible');
+      spawnParticles('var(--success)');
+    } else {
+      const attemptIndex = 10 - totalscore;
+      usePip(attemptIndex);
+      totalscore--;
+      scoreVal.textContent = totalscore;
+
+      if (totalscore <= 3) scoreVal.className = 'score-value low';
+
+      if (totalscore <= 0) {
+        result.className = 'bad';
+        result.textContent = `Game over — it was ${rnum}`;
+        card.className = 'card fail';
+        guessInput.disabled = true;
+        guessBtn.disabled = true;
+        resetBtn.classList.add('visible');
+        spawnParticles('var(--danger)');
+      } else {
+        const hints = totalscore > 5
+          ? ['Too cold. Try again.', 'Nope. Keep going.', 'Not quite. Guess again.']
+          : totalscore > 2
+          ? ['Getting warmer…', 'Almost there…', 'Think harder!']
+          : ['Last few chances!', 'Don\'t blow it!', 'So close to zero!'];
+        result.className = 'bad';
+        result.textContent = hints[Math.floor(Math.random() * hints.length)];
+
+        card.classList.remove('shake');
+        void card.offsetWidth;
+        card.classList.add('shake');
+      }
+    }
+  }
+
+  // Enter key support
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      const btn = document.getElementById('guessBtn');
+      if (!btn.disabled) check();
+    }
+  });
+
+  // Init
+  resetGame();
+</script>
+</body>
+</html>
